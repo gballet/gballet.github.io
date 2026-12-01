@@ -1128,11 +1128,43 @@ t = interestReceiver.lastClaimTimestamp()
 </section>
 
 <!-- =============================================================
-     PART 4 — LIMITS AND TAKEAWAYS
+     PART 4 — THE VALIDATOR SET
      ============================================================= -->
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 4 · read with care</div>
+        <div class="kicker reveal" style="--i:0">part 4 · the validator set</div>
+        <h2 class="reveal" style="--i:1">Most validators are <em>0x01</em>. Most stake is <span style="color:var(--teal)">0x02</span>.</h2>
+        <div class="split reveal" style="--i:2" role="img" aria-label="Share of the 32,277 active validators by withdrawal credential type: 0x01 82.4 percent, 0x02 15.4 percent, 0x00 2.3 percent.">
+            <span style="width:82.4%;background:var(--amber)">82.4% of active validators are 0x01</span>
+            <span style="width:15.4%;background:var(--teal)">15.4% 0x02</span>
+            <span style="width:2.2%;background:var(--slate)"></span>
+        </div>
+        <div class="split reveal" style="--i:2" role="img" aria-label="Share of the 297,394 GNO at stake by withdrawal credential type: 0x02 91.0 percent, 0x01 8.8 percent, 0x00 0.2 percent.">
+            <span style="width:91%;background:var(--teal)">91.0% of the stake is 0x02</span>
+            <span style="width:8.8%;background:var(--amber)">8.8%</span>
+            <span style="width:0.2%;background:var(--slate)"></span>
+        </div>
+        <div class="table reveal" style="--i:3">
+            <div class="h">withdrawal credentials</div><div class="h num">active</div><div class="h num">exited</div><div class="h">stake of the active ones</div>
+            <div><code>0x00</code>&nbsp;BLS key</div><div class="num">727</div><div class="num">87</div><div class="dim">648 GNO · the 87 exited ones still hold their balance</div>
+            <div><code>0x01</code>&nbsp;execution address</div><div class="num">26,591</div><div class="num">524,185</div><div class="dim">26,060 GNO · 0.98 GNO per validator</div>
+            <div><code>0x02</code>&nbsp;compounding</div><div class="num">4,959</div><div class="num">2,747</div><div class="dim">270,686 GNO · 54.6 GNO per validator</div>
+        </div>
+        <ul class="bullet-list tight reveal" style="--i:4">
+            <li><span><b>527,019</b> validators have exited, but only <b class="a">140,249</b> of them (26.6%) were consolidated into a compounding validator</span></li>
+            <li><span>The rest left through an ordinary exit: 161,955 before Electra made consolidation possible, 224,815 after it</span></li>
+        </ul>
+        <p class="note reveal" style="--i:5">Beacon state at slot 31,422,423 (1 Dec 2026): 559,302 validators, 6 of them pending; 32 balance units are 1 GNO. Consolidations are counted from the request log of the EIP-7251 contract, matched to exits and spot-checked against historical balances.</p>
+    </div>
+    <div class="stamp">04 · Validators</div>
+</section>
+
+<!-- =============================================================
+     PART 5 — LIMITS AND TAKEAWAYS
+     ============================================================= -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 5 · read with care</div>
         <h2 class="reveal" style="--i:1">What this survey does <i>not</i> say</h2>
         <hr class="rule reveal-rule" style="--i:2">
         <ul class="bullet-list warn reveal" style="--i:3">
@@ -1143,12 +1175,12 @@ t = interestReceiver.lastClaimTimestamp()
             <li><span><b>Direct calls from an account</b> to the precompile or the beacon roots contract involve no contract; none were found</span></li>
         </ul>
     </div>
-    <div class="stamp">04 · Limits</div>
+    <div class="stamp">05 · Limits</div>
 </section>
 
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 4 · takeaways</div>
+        <div class="kicker reveal" style="--i:0">part 5 · takeaways</div>
         <h2 class="reveal" style="--i:1">A <em>handful</em> of contracts to watch</h2>
         <ul class="bullet-list reveal" style="--i:2">
             <li><span>PREVRANDAO runs in <b class="a">3.4%</b> of blocks, but four users make 96.8% of it — and they change over time</span></li>
