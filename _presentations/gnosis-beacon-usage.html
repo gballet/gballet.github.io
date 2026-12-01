@@ -1,0 +1,1523 @@
+---
+title: "Who reads the beacon chain? — PREVRANDAO, blobs and beacon roots on Gnosis"
+layout: null
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Who reads the beacon chain? — Gnosis Chain survey</title>
+
+    <!-- Fonts: Bricolage Grotesque for display, IBM Plex Sans for body, IBM Plex Mono for figures -->
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+    /* ===========================================================
+       VIEWPORT FITTING: MANDATORY BASE STYLES
+       (verbatim from the skill's viewport-base.css — do not trim)
+       =========================================================== */
+
+    /* 1. Lock html/body to viewport */
+    html, body {
+        height: 100%;
+        overflow-x: hidden;
+    }
+
+    html {
+        scroll-snap-type: y mandatory;
+        scroll-behavior: smooth;
+    }
+
+    /* 2. Each slide = exact viewport height */
+    .slide {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh; /* Dynamic viewport height for mobile browsers */
+        overflow: hidden; /* CRITICAL: Prevent ANY overflow */
+        scroll-snap-align: start;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+    }
+
+    /* 3. Content container with flex for centering */
+    .slide-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-height: 100%;
+        overflow: hidden; /* Double-protection against overflow */
+        padding: var(--slide-padding);
+    }
+
+    /* 4. ALL typography uses clamp() for responsive scaling */
+    :root {
+        /* Titles scale from mobile to desktop */
+        --title-size: clamp(1.5rem, 5vw, 4rem);
+        --h2-size: clamp(1.25rem, 3.5vw, 2.5rem);
+        --h3-size: clamp(1rem, 2.5vw, 1.75rem);
+
+        /* Body text */
+        --body-size: clamp(0.75rem, 1.5vw, 1.125rem);
+        --small-size: clamp(0.65rem, 1vw, 0.875rem);
+
+        /* Spacing scales with viewport */
+        --slide-padding: clamp(1rem, 4vw, 4rem);
+        --content-gap: clamp(0.5rem, 2vw, 2rem);
+        --element-gap: clamp(0.25rem, 1vw, 1rem);
+    }
+
+    /* 5. Cards/containers use viewport-relative max sizes */
+    .card, .container, .content-box {
+        max-width: min(90vw, 1000px);
+        max-height: min(80vh, 700px);
+    }
+
+    /* 6. Lists auto-scale with viewport */
+    .feature-list, .bullet-list {
+        gap: clamp(0.4rem, 1vh, 1rem);
+    }
+
+    .feature-list li, .bullet-list li {
+        font-size: var(--body-size);
+        line-height: 1.4;
+    }
+
+    /* 7. Grids adapt to available space */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+        gap: clamp(0.5rem, 1.5vw, 1rem);
+    }
+
+    /* 8. Images constrained to viewport */
+    img, .image-container {
+        max-width: 100%;
+        max-height: min(50vh, 400px);
+        object-fit: contain;
+    }
+
+    /* ===========================================
+       RESPONSIVE BREAKPOINTS
+       Aggressive scaling for smaller viewports
+       =========================================== */
+
+    /* Short viewports (< 700px height) */
+    @media (max-height: 700px) {
+        :root {
+            --slide-padding: clamp(0.75rem, 3vw, 2rem);
+            --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+            --title-size: clamp(1.25rem, 4.5vw, 2.5rem);
+            --h2-size: clamp(1rem, 3vw, 1.75rem);
+        }
+    }
+
+    /* Very short viewports (< 600px height) */
+    @media (max-height: 600px) {
+        :root {
+            --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+            --content-gap: clamp(0.3rem, 1vw, 0.75rem);
+            --title-size: clamp(1.1rem, 4vw, 2rem);
+            --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+        }
+
+        /* Hide non-essential elements */
+        .nav-dots, .keyboard-hint, .decorative {
+            display: none;
+        }
+    }
+
+    /* Extremely short (landscape phones, < 500px height) */
+    @media (max-height: 500px) {
+        :root {
+            --slide-padding: clamp(0.4rem, 2vw, 1rem);
+            --title-size: clamp(1rem, 3.5vw, 1.5rem);
+            --h2-size: clamp(0.9rem, 2.5vw, 1.25rem);
+            --body-size: clamp(0.65rem, 1vw, 0.85rem);
+        }
+    }
+
+    /* Narrow viewports (< 600px width) */
+    @media (max-width: 600px) {
+        :root {
+            --title-size: clamp(1.25rem, 7vw, 2.5rem);
+        }
+
+        /* Stack grids vertically */
+        .grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* ===========================================
+       REDUCED MOTION
+       Respect user preferences
+       =========================================== */
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.2s !important;
+        }
+
+        html {
+            scroll-behavior: auto;
+        }
+    }
+
+    /* ===========================================================
+       THEME: LIGHTHOUSE
+       Night sea, one warm lamp. Deep navy field, a slow beacon
+       sweep from the top-left corner, amber for everything
+       randomness, sea-teal for everything blobs, coral for the
+       surprises. Display grotesque for headings, mono for figures.
+       =========================================================== */
+    :root {
+        --bg:        #08111f;   /* slide field */
+        --bg-deep:   #040913;   /* page behind slides */
+        --bg-lift:   #0f1b2e;   /* raised panels */
+        --hair:      rgba(215, 222, 233, 0.13);
+
+        --amber:     #ffb23e;   /* PREVRANDAO, primary accent */
+        --amber-dim: #8a5d1c;
+        --teal:      #4fd6c4;   /* blobs, KZG */
+        --coral:     #ff6b6b;   /* bots, surprises, caveats */
+        --peri:      #93a4ff;   /* second randomness series */
+        --sand:      #e9dfc7;   /* third randomness series */
+        --slate:     #5d6c84;   /* everything else */
+        --text:      #d7dee9;
+        --text-hi:   #ffffff;
+        --mute:      #7b8aa0;
+
+        --display: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
+        --body:    'IBM Plex Sans', system-ui, sans-serif;
+        --mono:    'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+        /* Type scale overrides (still clamp-based) */
+        --title-size: clamp(1.7rem, 5.6vw, 4.6rem);
+        --h2-size:    clamp(1.2rem, 3.3vw, 2.5rem);
+        --h3-size:    clamp(0.95rem, 1.9vw, 1.35rem);
+        --body-size:  clamp(0.74rem, 1.36vw, 1.08rem);
+        --small-size: clamp(0.6rem, 0.98vw, 0.82rem);
+        --code-size:  clamp(0.6rem, 1.12vw, 0.95rem);
+        --stat-size:  clamp(1.1rem, 2.9vw, 2.3rem);
+
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
+        --dur: 0.7s;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+        background: var(--bg-deep);
+        color: var(--text);
+        font-family: var(--body);
+        font-weight: 400;
+        -webkit-font-smoothing: antialiased;
+        /* BODY is the scroll container (height: 100% + overflow-x: hidden in the
+           base rules), so the snap type has to be repeated here to take effect. */
+        scroll-snap-type: y mandatory;
+        scroll-behavior: smooth;
+    }
+
+    /* === SLIDE FIELD: horizon glow + beacon sweep ============== */
+    .slide {
+        background:
+            radial-gradient(ellipse at 0% 0%, rgba(255, 178, 62, 0.13) 0%, transparent 48%),
+            radial-gradient(ellipse at 100% 110%, rgba(79, 214, 196, 0.09) 0%, transparent 52%),
+            var(--bg);
+    }
+    /* the lamp: a narrow wedge of light turning slowly around the corner */
+    .slide::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0;
+        width: 220vmax;
+        height: 220vmax;
+        margin: -110vmax 0 0 -110vmax;
+        pointer-events: none;
+        background: conic-gradient(from 100deg,
+            transparent 0deg,
+            rgba(255, 178, 62, 0.10) 14deg,
+            rgba(255, 178, 62, 0.02) 28deg,
+            transparent 40deg);
+        animation: sweep 22s linear infinite;
+    }
+    @keyframes sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    /* faint swell lines, fading towards the top */
+    .slide::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(180deg, rgba(215, 222, 233, 0.045) 0 1px, transparent 1px clamp(18px, 3.2vh, 34px));
+        -webkit-mask-image: linear-gradient(180deg, transparent 35%, #000 100%);
+                mask-image: linear-gradient(180deg, transparent 35%, #000 100%);
+    }
+
+    /* === SLIDE CHROME: section stamp + page number ============ */
+    .page-num {
+        position: absolute;
+        top: var(--slide-padding);
+        right: var(--slide-padding);
+        font-family: var(--mono);
+        font-size: var(--small-size);
+        letter-spacing: 0.1em;
+        color: var(--mute);
+        z-index: 4;
+    }
+    .page-num b { color: var(--text); font-weight: 700; }
+
+    .stamp {
+        position: absolute;
+        bottom: var(--slide-padding);
+        right: var(--slide-padding);
+        font-family: var(--mono);
+        font-size: var(--small-size);
+        letter-spacing: 0.14em;
+        color: var(--mute);
+        text-transform: uppercase;
+        z-index: 4;
+    }
+
+    /* content sits above the sweep and swell pseudo-elements */
+    .slide-content { position: relative; z-index: 3; gap: var(--content-gap); }
+    .slide-content > * { max-width: min(94vw, 1180px); }
+
+    /* === TYPOGRAPHY =========================================== */
+    h1 {
+        font-family: var(--display);
+        font-size: var(--title-size);
+        font-weight: 800;
+        line-height: 0.98;
+        letter-spacing: -0.035em;
+        color: var(--text-hi);
+        text-wrap: balance;
+    }
+    h1 em { font-style: normal; color: var(--amber); text-shadow: 0 0 clamp(16px, 3vw, 44px) rgba(255, 178, 62, 0.35); }
+
+    h2 {
+        font-family: var(--display);
+        font-size: var(--h2-size);
+        font-weight: 700;
+        line-height: 1.08;
+        letter-spacing: -0.025em;
+        color: var(--text-hi);
+        text-wrap: balance;
+    }
+    h2 em { font-style: normal; color: var(--amber); }
+    h2 s { text-decoration: none; color: var(--teal); }
+    h2 i { font-style: normal; color: var(--coral); }
+
+    h3 {
+        font-family: var(--display);
+        font-size: var(--h3-size);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--amber);
+    }
+
+    p { font-size: var(--body-size); line-height: 1.5; max-width: 66ch; }
+    p.lede { color: var(--text); max-width: 58ch; }
+    p.note { font-size: var(--small-size); color: var(--mute); max-width: 96ch; line-height: 1.5; }
+    strong, b { color: var(--text-hi); font-weight: 700; }
+    b.a { color: var(--amber); }
+    b.t { color: var(--teal); }
+    b.c { color: var(--coral); }
+    code, .mono { font-family: var(--mono); font-size: 0.94em; }
+
+    .kicker {
+        font-family: var(--mono);
+        font-size: var(--small-size);
+        letter-spacing: 0.2em;
+        color: var(--amber-dim);
+        text-transform: uppercase;
+    }
+    .kicker b { color: var(--amber); font-weight: 700; }
+
+    .rule {
+        height: 1px;
+        border: 0;
+        background: linear-gradient(90deg, var(--amber), transparent 85%);
+        transform-origin: left;
+    }
+
+    /* === LISTS ================================================ */
+    .bullet-list { list-style: none; display: flex; flex-direction: column; }
+    .bullet-list li {
+        display: grid;
+        grid-template-columns: clamp(1.1rem, 2vw, 1.8rem) 1fr;
+        align-items: baseline;
+        color: var(--text);
+    }
+    .bullet-list li::before { content: '—'; color: var(--amber); font-weight: 700; }
+    .bullet-list.teal li::before { color: var(--teal); }
+    .bullet-list.warn li::before { content: '!'; color: var(--coral); font-family: var(--mono); }
+    .bullet-list.tight li { line-height: 1.32; }
+
+    /* === TAGS ================================================= */
+    .tags { display: flex; flex-wrap: wrap; gap: clamp(0.35rem, 0.9vw, 0.8rem); }
+    .tag {
+        font-family: var(--mono);
+        font-size: var(--small-size);
+        letter-spacing: 0.06em;
+        padding: 0.42em 0.8em;
+        border: 1px solid var(--amber-dim);
+        color: var(--amber);
+        background: rgba(255, 178, 62, 0.06);
+        white-space: nowrap;
+    }
+    .tag.teal { border-color: rgba(79, 214, 196, 0.5); color: var(--teal); background: rgba(79, 214, 196, 0.06); }
+    .tag.plain { border-color: var(--hair); color: var(--mute); background: transparent; }
+
+    /* === CODE BLOCKS ========================================== */
+    .code {
+        border: 1px solid var(--hair);
+        border-left: 2px solid var(--coral);
+        background: linear-gradient(180deg, rgba(15, 27, 46, 0.95), rgba(4, 9, 19, 0.9));
+        padding: clamp(0.5rem, 1.4vw, 1.2rem) clamp(0.7rem, 1.8vw, 1.6rem);
+        max-height: min(40vh, 340px);
+        overflow: hidden;
+    }
+    .code pre { font-family: var(--mono); font-size: var(--code-size); line-height: 1.6; white-space: pre; overflow: hidden; }
+    .code .c { color: var(--mute); }
+    .code .k { color: var(--amber); }
+    .code .x { color: var(--coral); }
+
+    /* === STAT GRID ============================================ */
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(140px, 17vw, 230px)), 1fr));
+        gap: clamp(0.4rem, 1.1vw, 1rem);
+    }
+    .stats.three { grid-template-columns: repeat(3, 1fr); }
+    .stats.four { grid-template-columns: repeat(4, 1fr); }
+    .stats.five { grid-template-columns: repeat(5, 1fr); }
+    @media (max-width: 760px) { .stats.three, .stats.four, .stats.five { grid-template-columns: repeat(2, 1fr); } }
+    .stat {
+        border-top: 1.5px solid var(--amber-dim);
+        background: rgba(15, 27, 46, 0.72);
+        padding: clamp(0.4rem, 1vw, 0.9rem) clamp(0.5rem, 1.1vw, 1rem);
+        display: flex;
+        flex-direction: column;
+        gap: 0.15em;
+    }
+    .stat .label { font-family: var(--mono); font-size: var(--small-size); letter-spacing: 0.1em; color: var(--mute); text-transform: uppercase; }
+    .stat .value { font-family: var(--mono); font-size: var(--stat-size); font-weight: 700; letter-spacing: -0.03em; color: var(--text-hi); line-height: 1.12; }
+    .stat .delta { font-size: var(--small-size); color: var(--mute); line-height: 1.4; }
+    .stat.amber { border-top-color: var(--amber); }
+    .stat.amber .value { color: var(--amber); }
+    .stat.teal { border-top-color: var(--teal); }
+    .stat.teal .value { color: var(--teal); }
+    .stat.coral { border-top-color: var(--coral); }
+    .stat.coral .value { color: var(--coral); }
+    .stat.zero { border-top-color: var(--slate); }
+    .stat.zero .value { color: var(--slate); }
+    .stat h3 { font-size: var(--h3-size); }
+    .stat.teal h3 { color: var(--teal); }
+    .stat.coral h3 { color: var(--coral); }
+    .stat.plain h3 { color: var(--text-hi); }
+
+    /* === HERO STAT (one enormous number) ====================== */
+    .hero-stat { display: flex; align-items: baseline; gap: clamp(0.5rem, 1.6vw, 1.4rem); flex-wrap: wrap; }
+    .hero-stat .num {
+        font-family: var(--mono);
+        font-size: clamp(2.6rem, 12.5vw, 9.5rem);
+        font-weight: 700;
+        line-height: 0.9;
+        letter-spacing: -0.06em;
+        color: var(--amber);
+        text-shadow: 0 0 clamp(20px, 4vw, 60px) rgba(255, 178, 62, 0.35);
+    }
+    .hero-stat .unit { font-size: var(--h3-size); color: var(--text); line-height: 1.3; }
+
+    /* === FUNNEL: numbers narrowing down ======================= */
+    .funnel { display: flex; flex-direction: column; gap: clamp(0.25rem, 0.9vh, 0.7rem); }
+    .funnel .step {
+        display: grid;
+        grid-template-columns: clamp(6.5rem, 17vw, 13rem) 1fr;
+        align-items: baseline;
+        gap: clamp(0.6rem, 1.6vw, 1.6rem);
+        padding-bottom: clamp(0.2rem, 0.8vh, 0.6rem);
+        border-bottom: 1px solid var(--hair);
+    }
+    .funnel .n { font-family: var(--mono); font-weight: 700; font-size: var(--stat-size); letter-spacing: -0.03em; color: var(--text-hi); text-align: right; }
+    .funnel .d { font-size: var(--body-size); line-height: 1.35; }
+    .funnel .d span { color: var(--mute); }
+    .funnel .step.last { border-bottom: 0; }
+    .funnel .step.last .n { color: var(--amber); text-shadow: 0 0 24px rgba(255, 178, 62, 0.4); }
+
+    /* === BAR CHART (HTML rows) ================================ */
+    .bars { display: flex; flex-direction: column; gap: clamp(0.22rem, 0.85vh, 0.6rem); width: 100%; }
+    .bar-row {
+        display: grid;
+        grid-template-columns: clamp(7.5rem, 23vw, 17rem) 1fr clamp(4.2rem, 8vw, 6.5rem);
+        align-items: center;
+        gap: clamp(0.4rem, 1.2vw, 1rem);
+        font-size: var(--body-size);
+    }
+    .bar-row .who { line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-row .who small { color: var(--mute); font-size: var(--small-size); }
+    .bar-row .track { height: clamp(9px, 2.3vh, 20px); background: rgba(215, 222, 233, 0.06); }
+    .bar-row .fill {
+        height: 100%;
+        width: var(--w);
+        min-width: 2px;
+        background: var(--c, var(--amber));
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 1.1s var(--ease);
+        transition-delay: calc(var(--i, 0) * 0.06s + 0.25s);
+    }
+    .slide.visible .bar-row .fill { transform: scaleX(1); }
+    .bar-row .val { font-family: var(--mono); font-weight: 700; color: var(--text-hi); text-align: right; }
+
+    /* one stacked bar, for shares */
+    .split { display: flex; width: 100%; height: clamp(22px, 5.5vh, 46px); }
+    .split span { display: flex; align-items: center; padding-left: 0.6em; font-family: var(--mono); font-weight: 700; font-size: var(--small-size); color: #08111f; white-space: nowrap; overflow: hidden; }
+
+    /* === TABLE ================================================ */
+    .table { display: grid; grid-template-columns: minmax(0, 2.1fr) auto auto minmax(0, 2.6fr); column-gap: clamp(0.6rem, 2vw, 2rem); width: 100%; font-size: var(--body-size); }
+    /* every cell stretches to its row and centres its text, so the row rules line up */
+    .table > div { display: flex; align-items: center; padding: clamp(0.14rem, 0.62vh, 0.42rem) 0; border-bottom: 1px solid var(--hair); line-height: 1.3; }
+    .table .num { font-family: var(--mono); justify-content: flex-end; color: var(--text-hi); }
+    .table .dim { color: var(--mute); font-size: var(--small-size); }
+    .table .h { font-family: var(--mono); font-size: var(--small-size); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+
+    /* === TWO-COLUMN COMPARE =================================== */
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: clamp(0.6rem, 2vw, 2rem); }
+    .col {
+        border: 1px solid var(--hair);
+        border-top: 2px solid var(--amber);
+        padding: clamp(0.6rem, 1.4vw, 1.2rem);
+        background: rgba(15, 27, 46, 0.6);
+        display: flex;
+        flex-direction: column;
+        gap: var(--element-gap);
+    }
+    .col.teal { border-top-color: var(--teal); }
+    .col.teal h3 { color: var(--teal); }
+    .col .bullet-list li { font-size: var(--body-size); }
+
+    /* === CHARTS (inline SVG) ================================== */
+    .figure { display: flex; flex-direction: column; gap: var(--element-gap); align-items: flex-start; width: 100%; }
+    figcaption { font-size: var(--small-size); color: var(--mute); max-width: 110ch; line-height: 1.45; }
+    .chart { width: 100%; max-height: min(52vh, 440px); }
+    .chart text { font-family: var(--mono); fill: var(--mute); font-size: 11px; }
+    .chart .axis { stroke: var(--mute); stroke-width: 1; fill: none; }
+    .chart .grid-l { stroke: var(--hair); stroke-width: 1; fill: none; }
+    .chart .fork { stroke: var(--text); stroke-width: 1; stroke-dasharray: 3 4; fill: none; opacity: 0.55; }
+    .chart .fork-l { fill: var(--text); font-size: 11px; }
+    .chart .over { fill: var(--coral); font-weight: 700; font-size: 12px; }
+    .chart .lg { fill: var(--text); font-size: 11.5px; }
+
+    /* === PROGRESS BAR + NAV DOTS ============================== */
+    .progress-bar {
+        position: fixed;
+        top: 0; left: 0;
+        height: 2px;
+        width: 0;
+        background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+        box-shadow: 0 0 10px rgba(255, 178, 62, 0.6);
+        z-index: 9000;
+        transition: width 0.35s var(--ease);
+    }
+    .nav-dots {
+        position: fixed;
+        right: clamp(6px, 1.2vw, 16px);
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: clamp(4px, 0.7vh, 8px);
+        z-index: 9000;
+    }
+    .nav-dots button {
+        width: clamp(6px, 0.7vw, 9px);
+        height: clamp(6px, 0.7vw, 9px);
+        border: 1px solid var(--amber-dim);
+        border-radius: 50%;
+        background: transparent;
+        padding: 0;
+        cursor: pointer;
+        transition: background 0.25s, transform 0.25s;
+    }
+    .nav-dots button:hover { background: rgba(255, 178, 62, 0.4); }
+    .nav-dots button.active { background: var(--amber); transform: scale(1.35); }
+
+    .keyboard-hint {
+        position: fixed;
+        bottom: clamp(6px, 1.4vh, 14px);
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: var(--mono);
+        font-size: var(--small-size);
+        color: var(--mute);
+        opacity: 0.65;
+        z-index: 8000;
+        pointer-events: none;
+        transition: opacity 0.5s;
+    }
+    .keyboard-hint.gone { opacity: 0; }
+
+    /* === ENTRANCE ANIMATIONS =================================
+       .reveal elements fade+rise when their slide becomes visible.
+       Stagger via --i (set per element) so order is explicit.
+       ========================================================= */
+    .reveal {
+        opacity: 0;
+        transform: translateY(22px);
+        transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+        transition-delay: calc(var(--i, 0) * 0.09s);
+    }
+    .slide.visible .reveal { opacity: 1; transform: none; }
+
+    .reveal-rule { transform: scaleX(0); transition: transform 0.8s var(--ease); transition-delay: calc(var(--i, 0) * 0.09s); }
+    .slide.visible .reveal-rule { transform: scaleX(1); }
+
+    @media (prefers-reduced-motion: reduce) {
+        .reveal { opacity: 1; transform: none; }
+        .reveal-rule { transform: none; }
+        .bar-row .fill { transform: none; }
+        .slide::before { animation: none; }
+    }
+
+    /* === INLINE EDITING ======================================
+       Visibility is driven by JS classes only (a CSS `~` selector
+       breaks: pointer-events:none kills the hover chain).
+       ========================================================= */
+    .edit-hotzone {
+        position: fixed;
+        top: 0; left: 0;
+        width: 80px; height: 80px;
+        z-index: 10000;
+        cursor: pointer;
+    }
+    .edit-toggle {
+        position: fixed;
+        top: clamp(8px, 1.4vw, 18px);
+        left: clamp(8px, 1.4vw, 18px);
+        width: clamp(30px, 3vw, 40px);
+        height: clamp(30px, 3vw, 40px);
+        border: 1px solid var(--amber-dim);
+        background: rgba(8, 17, 31, 0.9);
+        color: var(--amber);
+        font-family: var(--mono);
+        font-size: clamp(0.7rem, 1.4vw, 1rem);
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease, box-shadow 0.3s ease;
+        z-index: 10001;
+    }
+    .edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+    .edit-toggle.active { background: var(--amber); color: #1a1000; box-shadow: 0 0 14px rgba(255, 178, 62, 0.5); }
+
+    body.editing [contenteditable="true"] { outline: 1px dashed rgba(255, 178, 62, 0.45); outline-offset: 3px; cursor: text; }
+    body.editing [contenteditable="true"]:focus { outline: 1px solid var(--amber); background: rgba(255, 178, 62, 0.06); }
+
+    .toast {
+        position: fixed;
+        bottom: clamp(10px, 2vh, 22px);
+        right: clamp(10px, 2vw, 22px);
+        border: 1px solid var(--amber-dim);
+        background: rgba(8, 17, 31, 0.95);
+        color: var(--amber);
+        font-family: var(--mono);
+        font-size: var(--small-size);
+        letter-spacing: 0.08em;
+        padding: 0.5em 0.9em;
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity 0.3s, transform 0.3s;
+        z-index: 10002;
+        pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: none; }
+
+    /* === PRINT / PDF EXPORT ==================================
+       One slide per 16:9 page, everything revealed, chrome hidden.
+       Backgrounds are flat: the stacked gradients, the conic sweep
+       and the masks do not survive every PDF viewer.
+       ========================================================= */
+    @page { size: 1280px 720px; margin: 0; }
+    @media print {
+        html, body { height: auto !important; overflow: visible !important; scroll-snap-type: none !important; background: #08111f !important; }
+        * { text-shadow: none !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; animation: none !important; transition: none !important; }
+        .slide { width: 1280px !important; height: 720px !important; background: #08111f !important; break-after: page; page-break-after: always; break-inside: avoid; }
+        .slide:last-of-type { break-after: auto; page-break-after: auto; }
+        .slide::before, .slide::after { display: none !important; }
+        .rule { background: #ffb23e !important; width: 55%; }
+        .code { background: #0c1626 !important; }
+        .stat, .col { background: #0f1b2e !important; }
+        .bar-row .track { background: #131f33 !important; }
+        /* media queries see the default paper width, not the 1280px page: pin the grids */
+        .stats.three { grid-template-columns: repeat(3, 1fr) !important; }
+        .stats.four { grid-template-columns: repeat(4, 1fr) !important; }
+        .stats.five { grid-template-columns: repeat(5, 1fr) !important; }
+        .cols { grid-template-columns: repeat(2, 1fr) !important; }
+        .reveal, .reveal-rule { opacity: 1 !important; transform: none !important; }
+        .bar-row .fill { transform: none !important; }
+        .progress-bar, .nav-dots, .keyboard-hint, .edit-hotzone, .edit-toggle, .toast { display: none !important; }
+    }
+    </style>
+</head>
+<body>
+    <!-- Progress + navigation chrome (populated by JS) -->
+    <div class="progress-bar" id="progressBar"></div>
+    <nav class="nav-dots" id="navDots" aria-label="Slide navigation"></nav>
+    <div class="keyboard-hint" id="kbHint">← → / space to navigate · E to edit</div>
+
+    <!-- Inline editing controls -->
+    <div class="edit-hotzone" title="Edit mode"></div>
+    <button class="edit-toggle" id="editToggle" title="Edit mode (E)">✎</button>
+    <div class="toast" id="toast"></div>
+
+<!-- =============================================================
+     TITLE
+     ============================================================= -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">Gnosis Chain · <b>the merge → 27 Nov 2026</b></div>
+        <h1 class="reveal" style="--i:1">Who actually reads the <em>beacon chain</em>?</h1>
+        <hr class="rule reveal-rule" style="--i:2">
+        <p class="lede reveal" style="--i:3">Every post-merge transaction replayed, to find the contracts that execute PREVRANDAO, read blobs, or query beacon roots.</p>
+        <div class="tags reveal" style="--i:4">
+            <span class="tag">24,151,010 blocks</span>
+            <span class="tag teal">two independent replays</span>
+            <span class="tag plain">Guillaume Ballet · @gballet</span>
+        </div>
+    </div>
+    <div class="stamp">Lighthouse</div>
+</section>
+
+<!-- =============================================================
+     PART 1 — THE QUESTION
+     ============================================================= -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 1 · the question</div>
+        <h2 class="reveal" style="--i:1">Five windows from the EVM onto the <em>consensus layer</em></h2>
+        <div class="stats five reveal" style="--i:2">
+            <div class="stat amber">
+                <div class="label">opcode 0x44</div>
+                <h3>PREVRANDAO</h3>
+                <div class="delta">The beacon chain's randomness mix. Replaced DIFFICULTY at the merge.</div>
+            </div>
+            <div class="stat teal">
+                <div class="label">opcode 0x49</div>
+                <h3>BLOBHASH</h3>
+                <div class="delta">Versioned hash of a blob carried by the transaction.</div>
+            </div>
+            <div class="stat teal">
+                <div class="label">opcode 0x4a</div>
+                <h3>BLOBBASEFEE</h3>
+                <div class="delta">Current price of blob gas.</div>
+            </div>
+            <div class="stat teal">
+                <div class="label">precompile 0x0a</div>
+                <h3>Point evaluation</h3>
+                <div class="delta">Verifies a KZG proof against a blob commitment.</div>
+            </div>
+            <div class="stat coral">
+                <div class="label">EIP-4788</div>
+                <h3>Beacon roots</h3>
+                <div class="delta">System contract exposing parent beacon block roots.</div>
+            </div>
+        </div>
+        <p class="lede reveal" style="--i:3">Which contracts <b class="a">actually use them</b> — executed in a transaction, not merely present in the bytecode?</p>
+    </div>
+    <div class="stamp">01 · Question</div>
+</section>
+
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 1 · why not just scan the bytecode</div>
+        <h2 class="reveal" style="--i:1">The opcode is everywhere. <em>Executing it</em> is rare.</h2>
+        <div class="funnel reveal" style="--i:2">
+            <div class="step"><div class="n">435,470</div><div class="d">distinct bytecodes stored in the state <span>· 3,934,218 contract accounts</span></div></div>
+            <div class="step"><div class="n">413,591</div><div class="d">contain the byte <code>0x44</code> somewhere <span>· 95% — it is mostly push data</span></div></div>
+            <div class="step"><div class="n">15,342</div><div class="d">have it at an instruction position <span>· 3.5% of bytecodes, deployed at 81,876 addresses</span></div></div>
+            <div class="step last"><div class="n">873</div><div class="d">contracts have executed it in a transaction since the merge <span>· about 1 in 94 of those addresses</span></div></div>
+        </div>
+        <p class="note reveal" style="--i:3">Static figures from the flat state of a snap-synced node at block 49,475,004. A linear sweep skips PUSH data, but data embedded after the code (compiler metadata, constructor arguments) still reads as instructions — hence the replay.</p>
+    </div>
+    <div class="stamp">01 · Question</div>
+</section>
+
+<!-- =============================================================
+     PART 2 — METHOD
+     ============================================================= -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 2 · method</div>
+        <h2 class="reveal" style="--i:1">Replay the chain — <em>twice</em>, with two clients</h2>
+        <div class="cols reveal" style="--i:2">
+            <div class="col">
+                <h3>geth · full sync from genesis</h3>
+                <ul class="bullet-list tight">
+                    <li><span>Patched client, one new flag: <code>--vmfeaturescan</code></span></li>
+                    <li><span>Hooks sit in the opcode handlers, not in a tracer: free unless a watched instruction runs</span></li>
+                    <li><span>Records the <b>first block</b> in which each contract uses each feature</span></li>
+                    <li><span>Sees everything the node executes, system calls included</span></li>
+                </ul>
+            </div>
+            <div class="col teal">
+                <h3>reth · archive node over RPC</h3>
+                <ul class="bullet-list tight teal">
+                    <li><span><code>trace_blockOpcodeGas</code> counts every opcode of every transaction natively</span></li>
+                    <li><span>Only transactions that ran <code>0x44</code>, <code>0x49</code> or <code>0x4a</code> are re-traced, to find whose code ran it</span></li>
+                    <li><span>A calls-only tracer catches the precompile and the beacon roots contract</span></li>
+                    <li><span>Records <b>every occurrence</b>: 24.15M blocks in 29 hours</span></li>
+                </ul>
+            </div>
+        </div>
+        <p class="note reveal" style="--i:3">In both, the contract reported is the account whose <b>code was running</b>: the implementation behind a proxy or an EIP-7702 delegation, never the proxy. An instruction that ran out of gas, or is not valid in that fork, is not counted.</p>
+    </div>
+    <div class="stamp">02 · Method</div>
+</section>
+
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 2 · do they agree</div>
+        <h2 class="reveal" style="--i:1">Two implementations, <em>one answer</em></h2>
+        <div class="hero-stat reveal" style="--i:2">
+            <span class="num">850/850</span>
+            <span class="unit">(feature, contract) pairs found by both,<br>each with the <b>same first block</b></span>
+        </div>
+        <div class="stats three reveal" style="--i:3">
+            <div class="stat">
+                <div class="label">Overlap compared</div>
+                <div class="value">18,594,562</div>
+                <div class="delta">blocks, from the merge to block 43,944,098 (1 Jan 2026) — as far as the geth sync had reached</div>
+            </div>
+            <div class="stat">
+                <div class="label">Only in one of them</div>
+                <div class="value">0</div>
+                <div class="delta">nothing extra from geth's system calls, nothing missed by the RPC route</div>
+            </div>
+            <div class="stat">
+                <div class="label">Fast path vs full trace</div>
+                <div class="value">identical</div>
+                <div class="delta">byte-for-byte output on 44,916 blocks traced instruction by instruction</div>
+            </div>
+        </div>
+    </div>
+    <div class="stamp">02 · Method</div>
+</section>
+
+<!-- =============================================================
+     PART 3 — RESULTS
+     ============================================================= -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="tags reveal" style="--i:0">
+            <span class="tag">blocks 25,349,537 → 49,500,546</span>
+            <span class="tag plain">8 Dec 2022 → 27 Nov 2026</span>
+        </div>
+        <h2 class="reveal" style="--i:1">Four years of chain, <em>891 contracts</em></h2>
+        <div class="stats five reveal" style="--i:2">
+            <div class="stat amber">
+                <div class="label">PREVRANDAO</div>
+                <div class="value">966,398</div>
+                <div class="delta">transactions · <b>873</b> contracts</div>
+            </div>
+            <div class="stat teal">
+                <div class="label">BLOBHASH</div>
+                <div class="value">192,837</div>
+                <div class="delta">transactions · <b>16</b> contracts</div>
+            </div>
+            <div class="stat teal">
+                <div class="label">Point evaluation</div>
+                <div class="value">913</div>
+                <div class="delta">transactions · <b>8</b> contracts</div>
+            </div>
+            <div class="stat coral">
+                <div class="label">Beacon roots</div>
+                <div class="value">2</div>
+                <div class="delta">transactions · <b>1</b> contract</div>
+            </div>
+            <div class="stat zero">
+                <div class="label">BLOBBASEFEE</div>
+                <div class="value">0</div>
+                <div class="delta">never executed</div>
+            </div>
+        </div>
+        <p class="note reveal" style="--i:3"><b>1,159,265</b> transactions touch at least one of them, in <b>1,001,358</b> blocks — 4.1% of all post-merge blocks. The 891 addresses share 185 distinct bytecodes; 60 are verified on Sourcify.</p>
+    </div>
+    <div class="stamp">03 · Results</div>
+</section>
+
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 3 · over time</div>
+        <h2 class="reveal" style="--i:1">Usage comes in <em>eras</em>, one protocol at a time</h2>
+        <figure class="figure reveal" style="--i:2">
+            <svg class="chart" viewBox="0 0 1000 372" role="img" aria-label="Stacked bar chart of transactions per 500,000 blocks from the merge in December 2022 to November 2026, by project. Swarm is a constant floor of about 3,300. PowerPool dominates from late 2023 to April 2025 with 9,000 to 29,000. OriginTrail starts in June 2025 with 15,000 to 27,000, joined by the DDEX sequencer's blob transactions at 8,000 to 17,000. The last full bar reaches 231,690 because of one bot.">
+                <path class="grid-l" d="M56 314.0 H986"></path><text x="48" y="318.0" text-anchor="end">0</text>
+                <path class="grid-l" d="M56 220.7 H986"></path><text x="48" y="224.7" text-anchor="end">15k</text>
+                <path class="grid-l" d="M56 127.3 H986"></path><text x="48" y="131.3" text-anchor="end">30k</text>
+                <path class="grid-l" d="M56 34.0 H986"></path><text x="48" y="38.0" text-anchor="end">45k</text>
+                <rect x="76.1" y="296.8" width="15.6" height="17.2" fill="var(--sand)"></rect>
+                <rect x="76.1" y="296.4" width="15.6" height="0.4" fill="var(--slate)"></rect>
+                <rect x="94.7" y="295.0" width="15.6" height="19.0" fill="var(--sand)"></rect>
+                <rect x="94.7" y="293.3" width="15.6" height="1.7" fill="var(--slate)"></rect>
+                <rect x="113.3" y="294.9" width="15.6" height="19.1" fill="var(--sand)"></rect>
+                <rect x="113.3" y="294.5" width="15.6" height="0.3" fill="var(--slate)"></rect>
+                <rect x="131.9" y="294.7" width="15.6" height="19.3" fill="var(--sand)"></rect>
+                <rect x="131.9" y="255.9" width="15.6" height="38.8" fill="var(--slate)"></rect>
+                <rect x="150.5" y="295.1" width="15.6" height="18.9" fill="var(--sand)"></rect>
+                <rect x="169.1" y="296.0" width="15.6" height="18.0" fill="var(--sand)"></rect>
+                <rect x="169.1" y="291.8" width="15.6" height="4.2" fill="var(--slate)"></rect>
+                <rect x="187.7" y="295.1" width="15.6" height="18.9" fill="var(--sand)"></rect>
+                <rect x="187.7" y="285.5" width="15.6" height="9.7" fill="var(--slate)"></rect>
+                <rect x="206.3" y="294.1" width="15.6" height="19.9" fill="var(--sand)"></rect>
+                <rect x="206.3" y="293.3" width="15.6" height="0.8" fill="var(--slate)"></rect>
+                <rect x="224.9" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="224.9" y="284.0" width="15.6" height="9.5" fill="var(--peri)"></rect>
+                <rect x="243.5" y="293.6" width="15.6" height="20.4" fill="var(--sand)"></rect>
+                <rect x="243.5" y="273.8" width="15.6" height="19.8" fill="var(--peri)"></rect>
+                <rect x="262.1" y="293.6" width="15.6" height="20.4" fill="var(--sand)"></rect>
+                <rect x="262.1" y="134.8" width="15.6" height="158.7" fill="var(--peri)"></rect>
+                <rect x="280.7" y="295.7" width="15.6" height="18.3" fill="var(--sand)"></rect>
+                <rect x="280.7" y="220.5" width="15.6" height="75.2" fill="var(--peri)"></rect>
+                <rect x="280.7" y="219.7" width="15.6" height="0.8" fill="var(--slate)"></rect>
+                <rect x="299.3" y="293.7" width="15.6" height="20.3" fill="var(--sand)"></rect>
+                <rect x="299.3" y="199.2" width="15.6" height="94.5" fill="var(--peri)"></rect>
+                <rect x="299.3" y="174.8" width="15.6" height="24.4" fill="var(--slate)"></rect>
+                <rect x="317.9" y="294.1" width="15.6" height="19.9" fill="var(--sand)"></rect>
+                <rect x="317.9" y="217.9" width="15.6" height="76.2" fill="var(--peri)"></rect>
+                <rect x="317.9" y="217.4" width="15.6" height="0.5" fill="var(--slate)"></rect>
+                <rect x="336.5" y="294.1" width="15.6" height="19.9" fill="var(--sand)"></rect>
+                <rect x="336.5" y="215.5" width="15.6" height="78.5" fill="var(--peri)"></rect>
+                <rect x="336.5" y="214.9" width="15.6" height="0.6" fill="var(--slate)"></rect>
+                <rect x="336.5" y="214.4" width="15.6" height="0.5" fill="#2b8f84"></rect>
+                <rect x="355.1" y="293.8" width="15.6" height="20.2" fill="var(--sand)"></rect>
+                <rect x="355.1" y="210.0" width="15.6" height="83.8" fill="var(--peri)"></rect>
+                <rect x="355.1" y="209.4" width="15.6" height="0.6" fill="var(--slate)"></rect>
+                <rect x="373.7" y="294.4" width="15.6" height="19.6" fill="var(--sand)"></rect>
+                <rect x="373.7" y="223.7" width="15.6" height="70.7" fill="var(--peri)"></rect>
+                <rect x="373.7" y="222.7" width="15.6" height="1.0" fill="var(--slate)"></rect>
+                <rect x="392.3" y="290.1" width="15.6" height="23.9" fill="var(--sand)"></rect>
+                <rect x="392.3" y="213.0" width="15.6" height="77.1" fill="var(--peri)"></rect>
+                <rect x="392.3" y="211.7" width="15.6" height="1.3" fill="var(--slate)"></rect>
+                <rect x="410.9" y="287.8" width="15.6" height="26.2" fill="var(--sand)"></rect>
+                <rect x="410.9" y="201.1" width="15.6" height="86.7" fill="var(--peri)"></rect>
+                <rect x="410.9" y="198.7" width="15.6" height="2.4" fill="var(--slate)"></rect>
+                <rect x="429.5" y="288.5" width="15.6" height="25.5" fill="var(--sand)"></rect>
+                <rect x="429.5" y="202.3" width="15.6" height="86.2" fill="var(--peri)"></rect>
+                <rect x="429.5" y="201.4" width="15.6" height="0.9" fill="var(--slate)"></rect>
+                <rect x="448.1" y="293.8" width="15.6" height="20.2" fill="var(--sand)"></rect>
+                <rect x="448.1" y="213.6" width="15.6" height="80.2" fill="var(--peri)"></rect>
+                <rect x="466.7" y="293.9" width="15.6" height="20.1" fill="var(--sand)"></rect>
+                <rect x="466.7" y="218.2" width="15.6" height="75.7" fill="var(--peri)"></rect>
+                <rect x="485.3" y="292.8" width="15.6" height="21.2" fill="var(--sand)"></rect>
+                <rect x="485.3" y="205.5" width="15.6" height="87.4" fill="var(--peri)"></rect>
+                <rect x="485.3" y="204.8" width="15.6" height="0.7" fill="var(--slate)"></rect>
+                <rect x="503.9" y="292.8" width="15.6" height="21.2" fill="var(--sand)"></rect>
+                <rect x="503.9" y="237.2" width="15.6" height="55.5" fill="var(--peri)"></rect>
+                <rect x="522.5" y="293.3" width="15.6" height="20.7" fill="var(--sand)"></rect>
+                <rect x="522.5" y="233.7" width="15.6" height="59.6" fill="var(--peri)"></rect>
+                <rect x="541.1" y="293.3" width="15.6" height="20.7" fill="var(--sand)"></rect>
+                <rect x="541.1" y="207.3" width="15.6" height="85.9" fill="var(--peri)"></rect>
+                <rect x="559.7" y="293.9" width="15.6" height="20.1" fill="var(--sand)"></rect>
+                <rect x="559.7" y="157.9" width="15.6" height="136.0" fill="var(--peri)"></rect>
+                <rect x="559.7" y="156.7" width="15.6" height="1.2" fill="var(--slate)"></rect>
+                <rect x="578.3" y="293.6" width="15.6" height="20.4" fill="var(--sand)"></rect>
+                <rect x="578.3" y="111.3" width="15.6" height="182.3" fill="var(--peri)"></rect>
+                <rect x="578.3" y="110.5" width="15.6" height="0.8" fill="var(--slate)"></rect>
+                <rect x="596.9" y="293.7" width="15.6" height="20.3" fill="var(--sand)"></rect>
+                <rect x="596.9" y="292.2" width="15.6" height="1.5" fill="var(--slate)"></rect>
+                <rect x="615.5" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="615.5" y="292.0" width="15.6" height="1.5" fill="var(--slate)"></rect>
+                <rect x="634.1" y="293.4" width="15.6" height="20.6" fill="var(--sand)"></rect>
+                <rect x="634.1" y="221.5" width="15.6" height="71.9" fill="var(--amber)"></rect>
+                <rect x="634.1" y="217.6" width="15.6" height="3.9" fill="var(--slate)"></rect>
+                <rect x="634.1" y="210.2" width="15.6" height="7.5" fill="var(--teal)"></rect>
+                <rect x="652.7" y="293.7" width="15.6" height="20.3" fill="var(--sand)"></rect>
+                <rect x="652.7" y="126.7" width="15.6" height="167.0" fill="var(--amber)"></rect>
+                <rect x="652.7" y="124.9" width="15.6" height="1.8" fill="var(--slate)"></rect>
+                <rect x="652.7" y="70.5" width="15.6" height="54.5" fill="var(--teal)"></rect>
+                <rect x="671.3" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="671.3" y="123.4" width="15.6" height="170.1" fill="var(--amber)"></rect>
+                <rect x="671.3" y="122.5" width="15.6" height="0.9" fill="var(--slate)"></rect>
+                <rect x="671.3" y="69.5" width="15.6" height="53.0" fill="var(--teal)"></rect>
+                <rect x="689.9" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="689.9" y="141.0" width="15.6" height="152.6" fill="var(--amber)"></rect>
+                <rect x="689.9" y="140.5" width="15.6" height="0.5" fill="var(--slate)"></rect>
+                <rect x="689.9" y="85.1" width="15.6" height="55.4" fill="var(--teal)"></rect>
+                <rect x="708.5" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="708.5" y="154.2" width="15.6" height="139.3" fill="var(--amber)"></rect>
+                <rect x="708.5" y="153.2" width="15.6" height="1.0" fill="var(--slate)"></rect>
+                <rect x="708.5" y="89.7" width="15.6" height="63.5" fill="var(--teal)"></rect>
+                <rect x="727.1" y="295.3" width="15.6" height="18.7" fill="var(--sand)"></rect>
+                <rect x="727.1" y="155.1" width="15.6" height="140.2" fill="var(--amber)"></rect>
+                <rect x="727.1" y="154.3" width="15.6" height="0.8" fill="var(--slate)"></rect>
+                <rect x="727.1" y="89.8" width="15.6" height="64.5" fill="var(--teal)"></rect>
+                <rect x="745.7" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="745.7" y="154.8" width="15.6" height="138.7" fill="var(--amber)"></rect>
+                <rect x="745.7" y="154.4" width="15.6" height="0.4" fill="var(--slate)"></rect>
+                <rect x="745.7" y="82.7" width="15.6" height="71.6" fill="var(--teal)"></rect>
+                <rect x="764.3" y="293.4" width="15.6" height="20.6" fill="var(--sand)"></rect>
+                <rect x="764.3" y="165.3" width="15.6" height="128.1" fill="var(--amber)"></rect>
+                <rect x="764.3" y="164.5" width="15.6" height="0.8" fill="var(--slate)"></rect>
+                <rect x="764.3" y="89.2" width="15.6" height="75.3" fill="var(--teal)"></rect>
+                <rect x="782.9" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="782.9" y="198.4" width="15.6" height="95.1" fill="var(--amber)"></rect>
+                <rect x="782.9" y="197.3" width="15.6" height="1.0" fill="var(--slate)"></rect>
+                <rect x="782.9" y="122.2" width="15.6" height="75.1" fill="var(--teal)"></rect>
+                <rect x="801.5" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="801.5" y="176.8" width="15.6" height="116.7" fill="var(--amber)"></rect>
+                <rect x="801.5" y="176.5" width="15.6" height="0.3" fill="var(--slate)"></rect>
+                <rect x="801.5" y="124.6" width="15.6" height="51.9" fill="var(--teal)"></rect>
+                <rect x="801.5" y="122.4" width="15.6" height="2.2" fill="#2b8f84"></rect>
+                <rect x="820.1" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="820.1" y="190.1" width="15.6" height="103.4" fill="var(--amber)"></rect>
+                <rect x="820.1" y="131.9" width="15.6" height="57.9" fill="var(--teal)"></rect>
+                <rect x="820.1" y="131.3" width="15.6" height="0.6" fill="#2b8f84"></rect>
+                <rect x="838.7" y="293.4" width="15.6" height="20.6" fill="var(--sand)"></rect>
+                <rect x="838.7" y="291.8" width="15.6" height="1.6" fill="var(--amber)"></rect>
+                <rect x="838.7" y="291.5" width="15.6" height="0.3" fill="var(--slate)"></rect>
+                <rect x="838.7" y="214.4" width="15.6" height="77.1" fill="var(--teal)"></rect>
+                <rect x="857.3" y="293.2" width="15.6" height="20.8" fill="var(--sand)"></rect>
+                <rect x="857.3" y="263.7" width="15.6" height="29.5" fill="var(--amber)"></rect>
+                <rect x="857.3" y="223.4" width="15.6" height="40.3" fill="var(--slate)"></rect>
+                <rect x="857.3" y="158.6" width="15.6" height="64.8" fill="var(--teal)"></rect>
+                <rect x="875.9" y="293.4" width="15.6" height="20.6" fill="var(--sand)"></rect>
+                <rect x="875.9" y="201.4" width="15.6" height="92.0" fill="var(--amber)"></rect>
+                <rect x="875.9" y="166.7" width="15.6" height="34.8" fill="var(--slate)"></rect>
+                <rect x="875.9" y="95.7" width="15.6" height="71.0" fill="var(--teal)"></rect>
+                <rect x="894.5" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="894.5" y="198.6" width="15.6" height="94.9" fill="var(--amber)"></rect>
+                <rect x="894.5" y="195.7" width="15.6" height="2.9" fill="var(--slate)"></rect>
+                <rect x="894.5" y="120.0" width="15.6" height="75.7" fill="var(--teal)"></rect>
+                <rect x="913.1" y="293.6" width="15.6" height="20.4" fill="var(--sand)"></rect>
+                <rect x="913.1" y="198.5" width="15.6" height="95.1" fill="var(--amber)"></rect>
+                <rect x="913.1" y="197.9" width="15.6" height="0.6" fill="var(--slate)"></rect>
+                <rect x="913.1" y="121.9" width="15.6" height="76.0" fill="var(--teal)"></rect>
+                <rect x="913.1" y="116.5" width="15.6" height="5.4" fill="#2b8f84"></rect>
+                <rect x="931.7" y="293.4" width="15.6" height="20.6" fill="var(--sand)"></rect>
+                <rect x="931.7" y="198.3" width="15.6" height="95.1" fill="var(--amber)"></rect>
+                <rect x="931.7" y="197.2" width="15.6" height="1.1" fill="var(--slate)"></rect>
+                <rect x="931.7" y="88.4" width="15.6" height="108.9" fill="var(--teal)"></rect>
+                <rect x="931.7" y="82.8" width="15.6" height="5.6" fill="#2b8f84"></rect>
+                <rect x="950.3" y="293.5" width="15.6" height="20.5" fill="var(--sand)"></rect>
+                <rect x="950.3" y="201.7" width="15.6" height="91.8" fill="var(--amber)"></rect>
+                <rect x="950.3" y="34.0" width="15.6" height="167.7" fill="var(--coral)"></rect>
+                <rect x="968.9" y="310.5" width="15.6" height="3.3" fill="var(--coral)"></rect>
+                <path d="M948.3 43 l4.9 -5 l4.9 5 l4.9 -5 l4.9 5" stroke="var(--bg)" stroke-width="3" fill="none"></path>
+                <text class="over" x="962.1" y="26" text-anchor="end">231,690 ↑</text>
+                <path class="axis" d="M56 314 H986"></path>
+                <path class="axis" d="M93.2 314 v4"></path><text x="93.2" y="330" text-anchor="middle">26M</text>
+                <path class="axis" d="M167.6 314 v4"></path><text x="167.6" y="330" text-anchor="middle">28M</text>
+                <path class="axis" d="M242.0 314 v4"></path><text x="242.0" y="330" text-anchor="middle">30M</text>
+                <path class="axis" d="M316.4 314 v4"></path><text x="316.4" y="330" text-anchor="middle">32M</text>
+                <path class="axis" d="M390.8 314 v4"></path><text x="390.8" y="330" text-anchor="middle">34M</text>
+                <path class="axis" d="M465.2 314 v4"></path><text x="465.2" y="330" text-anchor="middle">36M</text>
+                <path class="axis" d="M539.6 314 v4"></path><text x="539.6" y="330" text-anchor="middle">38M</text>
+                <path class="axis" d="M614.0 314 v4"></path><text x="614.0" y="330" text-anchor="middle">40M</text>
+                <path class="axis" d="M688.4 314 v4"></path><text x="688.4" y="330" text-anchor="middle">42M</text>
+                <path class="axis" d="M762.8 314 v4"></path><text x="762.8" y="330" text-anchor="middle">44M</text>
+                <path class="axis" d="M837.2 314 v4"></path><text x="837.2" y="330" text-anchor="middle">46M</text>
+                <path class="axis" d="M911.6 314 v4"></path><text x="911.6" y="330" text-anchor="middle">48M</text>
+                <text x="69.0" y="345" text-anchor="middle" style="opacity:.75">Dec 2022</text>
+                <text x="167.6" y="345" text-anchor="middle" style="opacity:.75">May 2023</text>
+                <text x="316.4" y="345" text-anchor="middle" style="opacity:.75">Jan 2024</text>
+                <text x="465.2" y="345" text-anchor="middle" style="opacity:.75">Sep 2024</text>
+                <text x="614.0" y="345" text-anchor="middle" style="opacity:.75">May 2025</text>
+                <text x="762.8" y="345" text-anchor="middle" style="opacity:.75">Jan 2026</text>
+                <text x="911.6" y="345" text-anchor="middle" style="opacity:.75">Aug 2026</text>
+                <path class="fork" d="M69.0 30 V314"></path><text class="fork-l" x="73.0" y="24" text-anchor="start">merge</text>
+                <path class="fork" d="M349.2 30 V314"></path><text class="fork-l" x="349.2" y="24" text-anchor="middle">Dencun</text>
+                <path class="fork" d="M607.6 30 V314"></path><text class="fork-l" x="607.6" y="24" text-anchor="middle">Pectra</text>
+                <rect x="56" y="358" width="11" height="11" fill="var(--sand)"></rect><text class="lg" x="72" y="367.5">Swarm</text>
+                <rect x="122.5" y="358" width="11" height="11" fill="var(--peri)"></rect><text class="lg" x="138.5" y="367.5">PowerPool</text>
+                <rect x="218.2" y="358" width="11" height="11" fill="var(--amber)"></rect><text class="lg" x="234.2" y="367.5">OriginTrail</text>
+                <rect x="328.5" y="358" width="11" height="11" fill="var(--coral)"></rect><text class="lg" x="344.5" y="367.5">sDAI bot</text>
+                <rect x="416.9" y="358" width="11" height="11" fill="var(--slate)"></rect><text class="lg" x="432.9" y="367.5">other PREVRANDAO</text>
+                <rect x="563.7" y="358" width="11" height="11" fill="var(--teal)"></rect><text class="lg" x="579.7" y="367.5">DDEX (BLOBHASH)</text>
+                <rect x="703.2" y="358" width="11" height="11" fill="#2b8f84"></rect><text class="lg" x="719.2" y="367.5">other blob / KZG</text>
+            </svg>
+            <figcaption>Transactions per 500,000 blocks (about one month), by the project whose code ran the instruction. PowerPool stops in April 2025, OriginTrail starts in June 2025; Swarm is a constant floor. The last full bar is clipped: one bot accounts for 199,341 of its transactions.</figcaption>
+        </figure>
+    </div>
+    <div class="stamp">03 · Results</div>
+</section>
+
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 3 · prevrandao</div>
+        <h2 class="reveal" style="--i:1">Four users make <em>96.8%</em> of all PREVRANDAO executions</h2>
+        <div class="bars reveal" style="--i:2">
+            <div class="bar-row"><div class="who">OriginTrail <small>RandomSampling</small></div><div class="track"><div class="fill" style="--w:100%;--i:0"></div></div><div class="val">309,074</div></div>
+            <div class="bar-row"><div class="who">PowerPool <small>keeper agent</small></div><div class="track"><div class="fill" style="--w:87.3%;--i:1;--c:var(--peri)"></div></div><div class="val">269,919</div></div>
+            <div class="bar-row"><div class="who">sDAI-interest bot <small>unverified</small></div><div class="track"><div class="fill" style="--w:64.7%;--i:2;--c:var(--coral)"></div></div><div class="val">199,877</div></div>
+            <div class="bar-row"><div class="who">Swarm <small>Redistribution</small></div><div class="track"><div class="fill" style="--w:50.9%;--i:3;--c:var(--sand)"></div></div><div class="val">157,292</div></div>
+            <div class="bar-row"><div class="who">Fast-food fee tokens <small>8 clones</small></div><div class="track"><div class="fill" style="--w:4.1%;--i:4;--c:var(--slate)"></div></div><div class="val">12,654</div></div>
+            <div class="bar-row"><div class="who">BIP101 lucky-draw giveaways</div><div class="track"><div class="fill" style="--w:2%;--i:5;--c:var(--slate)"></div></div><div class="val">6,090</div></div>
+            <div class="bar-row"><div class="who">Phishing airdrops</div><div class="track"><div class="fill" style="--w:1.4%;--i:6;--c:var(--slate)"></div></div><div class="val">4,353</div></div>
+            <div class="bar-row"><div class="who">Kleros <small>xBeaconRNG</small></div><div class="track"><div class="fill" style="--w:1%;--i:7;--c:var(--slate)"></div></div><div class="val">3,132</div></div>
+            <div class="bar-row"><div class="who">Everyone else <small>789 contracts</small></div><div class="track"><div class="fill" style="--w:1.4%;--i:8;--c:var(--slate)"></div></div><div class="val">4,252</div></div>
+        </div>
+        <p class="note reveal" style="--i:3">Executions counted per transaction and contract. The ten busiest contracts alone account for 83%; <b>718 of the 873</b> contracts ran the instruction in exactly one transaction.</p>
+    </div>
+    <div class="stamp">03 · Results</div>
+</section>
+
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 3 · the protocols</div>
+        <h2 class="reveal" style="--i:1">Where it is real randomness, it is <em>infrastructure</em></h2>
+        <div class="stats four reveal" style="--i:2">
+            <div class="stat amber">
+                <h3>OriginTrail</h3>
+                <div class="delta"><b>RandomSampling</b>, 7 versions since June 2025. <code>createChallenge()</code> picks which data a node must prove it stores.</div>
+                <div class="label">unverified · attributed from embedded names</div>
+            </div>
+            <div class="stat plain" style="border-top-color:var(--peri)">
+                <h3>PowerPool</h3>
+                <div class="delta"><b>PPAgentV2Randao</b>, 10 versions. Assigns the next keeper to a job. Active Sep 2023 → Apr 2025, silent since.</div>
+                <div class="label">verified source</div>
+            </div>
+            <div class="stat plain" style="border-top-color:var(--sand)">
+                <h3>Swarm</h3>
+                <div class="delta"><b>Redistribution</b>, 8 versions. Round seed and random penalty. One transaction every ~152 blocks, since Dec 2022.</div>
+                <div class="label">verified source</div>
+            </div>
+            <div class="stat plain" style="border-top-color:var(--slate)">
+                <h3>Kleros</h3>
+                <div class="delta"><b>xBeaconRNG</b>. Random number for the court — and <code>difficulty &gt; 2**64</code> as its merge detector.</div>
+                <div class="label">verified source</div>
+            </div>
+        </div>
+        <p class="note reveal" style="--i:3">Together: <b class="a">739,417</b> executions, 76.5% of the total, from 26 contracts. All four mix the value into a seed or use it directly to pick someone.</p>
+    </div>
+    <div class="stamp">03 · Results</div>
+</section>
+
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 3 · the surprise</div>
+        <h2 class="reveal" style="--i:1">The busiest contract today does not want <i>randomness</i></h2>
+        <div class="code reveal" style="--i:2">
+<pre><span class="c">// 0x42691f1d…1299 · unverified, reconstructed from bytecode and traces</span>
+key, tag = calldata[0:32], calldata[32:64]
+<span class="k">if</span> keccak256(key ‖ <span class="x">PREVRANDAO</span> ‖ <span class="x">COINBASE</span>) does not match tag:
+    <span class="k">stop</span>          <span class="c">// not the block, or not the proposer, it was built for</span>
+t = interestReceiver.lastClaimTimestamp()
+<span class="k">stop</span> unless t and block.timestamp line up   <span class="c">// sDAI interest payout</span>
+...               <span class="c">// flash loan (Balancer), Aave debt, sDAI vault</span></pre>
+        </div>
+        <ul class="bullet-list tight reveal" style="--i:3">
+            <li><span><b class="c">199,877</b> transactions in twelve days, from <b>single-use</b> EIP-7702 accounts delegating to this code (400 sampled, 400 distinct senders)</span></li>
+            <li><span>PREVRANDAO and the proposer address act as a <b>block identifier</b>: outside the intended block the call is a no-op</span></li>
+            <li><span>Eight earlier versions were deployed in the 3,700 blocks before this one took over</span></li>
+        </ul>
+        <p class="note reveal" style="--i:4">Purpose inferred from the contracts it is wired to. In 61 sampled transactions, 35 passed the first check, went on to read the timestamp, and stopped; none changed any state.</p>
+    </div>
+    <div class="stamp">03 · Results</div>
+</section>
+
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 3 · what it is used for</div>
+        <h2 class="reveal" style="--i:1">By purpose: <em>seeds</em>, then <i>block binding</i>, then noise</h2>
+        <div class="split reveal" style="--i:2" role="img" aria-label="Share of PREVRANDAO executions by purpose: protocol randomness 76.5 percent, block binding by bots 20.7 percent, everything else 2.8 percent.">
+            <span style="width:76.5%;background:var(--amber)">76.5% protocol randomness</span>
+            <span style="width:20.7%;background:var(--coral)">20.7% bots</span>
+            <span style="width:2.8%;background:var(--slate)"></span>
+        </div>
+        <div class="table reveal" style="--i:3">
+            <div class="h">the remaining 2.8%</div><div class="h num">contracts</div><div class="h num">executions</div><div class="h">what the value does</div>
+            <div>Tokens</div><div class="num">9</div><div class="num">12,657</div><div class="dim">pseudo-random draw on the transfer path of eight cloned fee tokens</div>
+            <div>Lotteries, loot boxes, giveaways</div><div class="num">99</div><div class="num">6,714</div><div class="dim">drawing a winner or a reward</div>
+            <div>Phishing "airdrops"</div><div class="num">28</div><div class="num">4,353</div><div class="dim">fake AERO, LooksRare, TrustWallet vouchers: random() while spraying</div>
+            <div>NFT mints</div><div class="num">19</div><div class="num">2,538</div><div class="dim">random index or traits at mint</div>
+            <div>Key and id derivation</div><div class="num">655</div><div class="num">657</div><div class="dim">an API or service key hashed from it, once, at setup</div>
+            <div>Factories, tests, others</div><div class="num">14</div><div class="num">342</div><div class="dim">CreateX salt guard, wallet factory, test contracts</div>
+        </div>
+        <p class="note reveal" style="--i:4">Nearly three quarters of all addresses — 654 <b>MasterContract / MemberContract</b> instances of one unidentified project — execute the instruction exactly once in their life.</p>
+    </div>
+    <div class="stamp">03 · Results</div>
+</section>
+
+<!-- =============================================================
+     PART 4 — BLOBS, KZG, BEACON ROOTS
+     ============================================================= -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 4 · blobs</div>
+        <h2 class="reveal" style="--i:1">BLOBHASH: <s>one application</s>, and its tests</h2>
+        <div class="bars reveal" style="--i:2">
+            <div class="bar-row"><div class="who">DDEX sequencer <small>3 versions, verified</small></div><div class="track"><div class="fill" style="--w:100%;--i:0;--c:var(--teal)"></div></div><div class="val">191,373</div></div>
+            <div class="bar-row"><div class="who">DAVINCI <small>ProcessRegistry, verified</small></div><div class="track"><div class="fill" style="--w:0.46%;--i:1;--c:var(--teal)"></div></div><div class="val">885</div></div>
+            <div class="bar-row"><div class="who">Taiko-style rollup inbox <small>unverified</small></div><div class="track"><div class="fill" style="--w:0.26%;--i:2;--c:var(--teal)"></div></div><div class="val">490</div></div>
+            <div class="bar-row"><div class="who">PublicBlobFeed <small>test contract</small></div><div class="track"><div class="fill" style="--w:0.05%;--i:3;--c:var(--teal)"></div></div><div class="val">89</div></div>
+        </div>
+        <ul class="bullet-list tight teal reveal" style="--i:3">
+            <li><span><b class="t">99.2%</b> of blob-reading transactions go to <b>DdexSequencer</b>: it stores the hash of each submitted blob and queues it for validators — from July 2025, last seen 17 Nov 2026</span></li>
+            <li><span><b>DAVINCI</b>, a voting protocol, is the only one that goes further and opens the blob with a KZG proof — seen 27 Sep → 9 Oct 2026</span></li>
+            <li><span>Sixteen contracts in total since Dencun (March 2024). <b>BLOBBASEFEE</b> has never been executed</span></li>
+        </ul>
+    </div>
+    <div class="stamp">04 · Blobs</div>
+</section>
+
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 4 · the precompile and the beacon roots</div>
+        <h2 class="reveal" style="--i:1">The newest windows are <i>almost unused</i></h2>
+        <div class="cols reveal" style="--i:2">
+            <div class="col teal">
+                <h3>Point evaluation · 913 transactions</h3>
+                <ul class="bullet-list tight teal">
+                    <li><span><b class="t">885</b> from DAVINCI's <code>submitStateTransition</code>: 895 calls, all valid 192-byte openings of a blob carried by the same transaction</span></li>
+                    <li><span><b class="c">28</b> from an arbitrage bot sending ERC-20 <code>transfer</code> calldata to <code>0x0a</code>. All 28 fail: it treats the precompile as a token</span></li>
+                </ul>
+            </div>
+            <div class="col" style="border-top-color:var(--coral)">
+                <h3 style="color:var(--coral)">Beacon roots · 2 reads</h3>
+                <ul class="bullet-list tight">
+                    <li><span>One unverified betting "house" game uses the root to prove, with a Merkle proof, that an execution block is finalized</span></li>
+                    <li><span>Two transactions, fourteen minutes apart, on 23 October 2026. Nothing before, nothing since</span></li>
+                </ul>
+            </div>
+        </div>
+        <p class="note reveal" style="--i:3">So on this chain, in four years: one real consumer of KZG verification inside the EVM, and no production consumer of EIP-4788 from a contract.</p>
+    </div>
+    <div class="stamp">04 · Blobs</div>
+</section>
+
+<!-- =============================================================
+     PART 5 — LIMITS AND TAKEAWAYS
+     ============================================================= -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 5 · read with care</div>
+        <h2 class="reveal" style="--i:1">What this survey does <i>not</i> say</h2>
+        <hr class="rule reveal-rule" style="--i:2">
+        <ul class="bullet-list warn reveal" style="--i:3">
+            <li><span><b>Labels are partly inferred.</b> 60 of 891 addresses have verified source; the rest are named from function selectors, embedded strings and example traces</span></li>
+            <li><span><b>The cross-check stops at block 43.94M.</b> Beyond it, the 5.56M most recent blocks rest on the reth trace alone, for now</span></li>
+            <li><span><b>Pre-merge is excluded.</b> There, <code>0x44</code> is DIFFICULTY: same byte, different meaning</span></li>
+            <li><span><b>Executed is not the same as relied upon.</b> A value hashed into a salt and a value that picks a lottery winner count the same</span></li>
+            <li><span><b>Direct calls from an account</b> to the precompile or the beacon roots contract involve no contract; none were found</span></li>
+        </ul>
+    </div>
+    <div class="stamp">05 · Limits</div>
+</section>
+
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal" style="--i:0">part 5 · takeaways</div>
+        <h2 class="reveal" style="--i:1">A <em>handful</em> of contracts to watch</h2>
+        <ul class="bullet-list reveal" style="--i:2">
+            <li><span>PREVRANDAO runs in <b class="a">3.4%</b> of blocks, but four users make 96.8% of it — and they change over time</span></li>
+            <li><span>Its largest recent user wants a <b class="c">block identifier</b>, not a random number</span></li>
+            <li><span>Blobs are read by <b class="t">one application</b>; KZG proofs are verified by one more</span></li>
+            <li><span>EIP-4788 has two reads from a contract in its whole history; BLOBBASEFEE has none</span></li>
+            <li><span>Counting opcodes in bytecode overstates use by about <b>two orders of magnitude</b></span></li>
+        </ul>
+        <div class="tags reveal" style="--i:3">
+            <span class="tag">geth --vmfeaturescan</span>
+            <span class="tag teal">randaotrace · reth trace_blockOpcodeGas</span>
+            <span class="tag plain">@gballet</span>
+        </div>
+    </div>
+    <div class="stamp">Questions</div>
+</section>
+
+<script>
+/* ===============================================================
+   SLIDE PRESENTATION CONTROLLER
+   Keyboard + touch + dots + progress + reveal-on-visible.
+   Wheel/trackpad scrolling is left to native CSS scroll-snap:
+   hijacking it fights the browser and feels worse.
+   =============================================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.current = 0;
+        this.progress = document.getElementById('progressBar');
+        this.dotsWrap = document.getElementById('navDots');
+        this.hint = document.getElementById('kbHint');
+
+        this.numberSlides();
+        this.setupNavDots();
+        this.setupIntersectionObserver();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.updateChrome(0);
+    }
+
+    /* --- Page numbers, derived from position, never hand-written */
+    numberSlides() {
+        const total = String(this.slides.length).padStart(2, '0');
+        this.slides.forEach((slide, i) => {
+            const el = document.createElement('div');
+            el.className = 'page-num';
+            el.innerHTML = '<b>' + String(i + 1).padStart(2, '0') + '</b> / ' + total;
+            slide.appendChild(el);
+        });
+    }
+
+    /* --- Reveal animations + current-slide tracking -------------- */
+    setupIntersectionObserver() {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('visible');
+                const index = this.slides.indexOf(entry.target);
+                if (index !== -1) {
+                    this.current = index;
+                    this.updateChrome(index);
+                }
+            });
+        }, { threshold: 0.55 });
+        this.slides.forEach((slide) => observer.observe(slide));
+    }
+
+    updateChrome(index) {
+        const pct = ((index + 1) / this.slides.length) * 100;
+        this.progress.style.width = pct + '%';
+        Array.from(this.dotsWrap.children).forEach((dot, i) => {
+            dot.classList.toggle('active', i === index);
+        });
+        if (index > 0 && this.hint) this.hint.classList.add('gone');
+    }
+
+    setupNavDots() {
+        this.slides.forEach((_, i) => {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+            dot.addEventListener('click', () => this.goTo(i));
+            this.dotsWrap.appendChild(dot);
+        });
+    }
+
+    goTo(index) {
+        const clamped = Math.max(0, Math.min(this.slides.length - 1, index));
+        this.slides[clamped].scrollIntoView({ behavior: 'smooth', block: 'start' });
+        this.current = clamped;
+    }
+
+    next() { this.goTo(this.current + 1); }
+    prev() { this.goTo(this.current - 1); }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            /* never steal keys while editing text */
+            if (e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true') return;
+            switch (e.key) {
+                case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ':
+                    e.preventDefault(); this.next(); break;
+                case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+                    e.preventDefault(); this.prev(); break;
+                case 'Home':
+                    e.preventDefault(); this.goTo(0); break;
+                case 'End':
+                    e.preventDefault(); this.goTo(this.slides.length - 1); break;
+            }
+        });
+    }
+
+    setupTouchNav() {
+        let startY = 0, startX = 0, startT = 0;
+        document.addEventListener('touchstart', (e) => {
+            startY = e.touches[0].clientY;
+            startX = e.touches[0].clientX;
+            startT = Date.now();
+        }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            if (document.body.classList.contains('editing')) return;
+            const dy = e.changedTouches[0].clientY - startY;
+            const dx = e.changedTouches[0].clientX - startX;
+            if (Date.now() - startT > 800) return;
+            if (Math.abs(dy) < 55 || Math.abs(dx) > Math.abs(dy)) return;
+            dy < 0 ? this.next() : this.prev();
+        }, { passive: true });
+    }
+}
+
+/* ===============================================================
+   INLINE EDITOR
+   Click-to-edit text, autosave to localStorage, Ctrl+S exports a
+   standalone copy of the deck with the edits baked in.
+   =============================================================== */
+class InlineEditor {
+    constructor() {
+        this.isActive = false;
+        this.storeKey = 'gnosis-beacon-usage-deck-edits-v1';
+        this.toastEl = document.getElementById('toast');
+        this.toggleBtn = document.getElementById('editToggle');
+
+        this.targets = Array.from(document.querySelectorAll(
+            '.slide h1, .slide h2, .slide h3, .slide p, .slide li span, .slide .tag, ' +
+            '.slide .kicker, .slide figcaption, .slide .stat .label, .slide .stat .value, ' +
+            '.slide .stat .delta, .slide .stamp, .slide .funnel .n, .slide .funnel .d, ' +
+            '.slide .bar-row .who, .slide .bar-row .val, .slide .table > div'
+        ));
+
+        /* Keys are content-addressed, NOT positional: an edit is stored against
+           a hash of the text it replaced, so deleting or reordering slides can
+           never smear a saved edit onto a neighbouring element. If the original
+           text changes upstream, the saved edit stops matching and is discarded
+           and reported — never misapplied. */
+        this.pristine = new Map();
+        const seen = new Map();
+        this.targets.forEach((el) => {
+            const text = el.innerHTML.trim().replace(/\s+/g, ' ');
+            const base = el.tagName.toLowerCase() + '.' + InlineEditor.hash(text);
+            const n = (seen.get(base) || 0) + 1;
+            seen.set(base, n);
+            el.dataset.ed = n > 1 ? base + '#' + n : base;
+            this.pristine.set(el, el.innerHTML);
+        });
+
+        this.restore();
+        this.wire();
+    }
+
+    /* FNV-1a, base36 — short, stable, no crypto needed for cache keys. */
+    static hash(s) {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h = Math.imul(h, 0x01000193);
+        }
+        return (h >>> 0).toString(36);
+    }
+
+    restore() {
+        let saved;
+        try { saved = JSON.parse(localStorage.getItem(this.storeKey) || '{}'); }
+        catch (_) { saved = {}; }
+        const keys = new Set(this.targets.map((el) => el.dataset.ed));
+        const stale = Object.keys(saved).filter((k) => !keys.has(k)).length;
+        let applied = 0;
+        this.targets.forEach((el) => {
+            const v = saved[el.dataset.ed];
+            if (typeof v === 'string' && v !== el.innerHTML) { el.innerHTML = v; applied++; }
+        });
+        if (applied || stale) {
+            this.toast(applied + ' edit(s) restored' + (stale ? ' · ' + stale + ' stale discarded' : ''));
+        }
+    }
+
+    /* Store only what actually differs from the shipped text. */
+    save() {
+        const data = {};
+        this.targets.forEach((el) => {
+            if (el.innerHTML !== this.pristine.get(el)) data[el.dataset.ed] = el.innerHTML;
+        });
+        try { localStorage.setItem(this.storeKey, JSON.stringify(data)); }
+        catch (_) { this.toast('localStorage full — export instead'); }
+    }
+
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        this.toggleBtn.classList.toggle('active', this.isActive);
+        this.targets.forEach((el) => {
+            if (this.isActive) {
+                el.setAttribute('contenteditable', 'true');
+                el.spellcheck = false;
+            } else {
+                el.removeAttribute('contenteditable');
+            }
+        });
+        this.toast(this.isActive ? 'EDIT MODE · ctrl+S exports' : 'edit mode off · saved');
+        if (!this.isActive) this.save();
+    }
+
+    /* Export the live DOM as a clean, standalone HTML file. */
+    export() {
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+        clone.querySelectorAll('.edit-toggle').forEach((el) => el.classList.remove('active', 'show'));
+        const body = clone.querySelector('body');
+        if (body) body.classList.remove('editing');
+        const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'gnosis-beacon-usage.html';
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast('exported gnosis-beacon-usage.html');
+    }
+
+    toast(msg) {
+        if (!this.toastEl) return;
+        this.toastEl.textContent = msg;
+        this.toastEl.classList.add('show');
+        clearTimeout(this._t);
+        this._t = setTimeout(() => this.toastEl.classList.remove('show'), 2200);
+    }
+
+    wire() {
+        /* autosave on typing (debounced) */
+        document.addEventListener('input', (e) => {
+            if (!this.isActive || !e.target.dataset || !e.target.dataset.ed) return;
+            clearTimeout(this._s);
+            this._s = setTimeout(() => this.save(), 400);
+        });
+        /* Ctrl/Cmd+S exports; Escape leaves edit mode */
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+                e.preventDefault();
+                this.save();
+                this.export();
+            }
+            if (e.key === 'Escape' && this.isActive) this.toggleEditMode();
+        });
+    }
+}
+
+/* ===============================================================
+   BOOTSTRAP + EDIT-TOGGLE INTERACTIONS
+   Hover reveal needs a JS grace period: pointer-events:none on the
+   button breaks any CSS-only hover chain.
+   =============================================================== */
+const deck = new SlidePresentation();
+const editor = new InlineEditor();
+
+const hotzone = document.querySelector('.edit-hotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+
+/* A headless browser (and any user whose cursor happens to rest in the corner)
+   parks the pointer at 0,0 — inside the hotzone — so `mouseenter` fires on load
+   and the button shows up in screenshots and PDF exports. Require a real
+   pointer movement first. */
+let pointerMoved = false;
+window.addEventListener('mousemove', () => { pointerMoved = true; }, { once: true, passive: true });
+const showToggle = () => {
+    if (!pointerMoved) return;
+    clearTimeout(hideTimeout);
+    editToggle.classList.add('show');
+};
+const scheduleHide = () => {
+    hideTimeout = setTimeout(() => {
+        if (!editor.isActive) editToggle.classList.remove('show');
+    }, 400);
+};
+
+hotzone.addEventListener('mouseenter', showToggle);
+hotzone.addEventListener('mouseleave', scheduleHide);
+editToggle.addEventListener('mouseenter', showToggle);
+editToggle.addEventListener('mouseleave', scheduleHide);
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+
+/* E toggles edit mode, unless the caret is already in a text node */
+document.addEventListener('keydown', (e) => {
+    if ((e.key === 'e' || e.key === 'E') && !(e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true')) {
+        editor.toggleEditMode();
+    }
+});
+</script>
+</body>
+</html>
