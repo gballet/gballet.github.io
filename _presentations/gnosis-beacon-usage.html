@@ -1145,16 +1145,13 @@ t = interestReceiver.lastClaimTimestamp()
             <span style="width:0.2%;background:var(--slate)"></span>
         </div>
         <div class="table reveal" style="--i:3">
-            <div class="h">withdrawal credentials</div><div class="h num">active</div><div class="h num">exited</div><div class="h">stake of the active ones</div>
-            <div><code>0x00</code>&nbsp;BLS key</div><div class="num">727</div><div class="num">87</div><div class="dim">648 GNO · the 87 exited ones still hold their balance</div>
-            <div><code>0x01</code>&nbsp;execution address</div><div class="num">26,591</div><div class="num">524,185</div><div class="dim">26,060 GNO · 0.98 GNO per validator</div>
-            <div><code>0x02</code>&nbsp;compounding</div><div class="num">4,959</div><div class="num">2,747</div><div class="dim">270,686 GNO · 54.6 GNO per validator</div>
+            <div class="h">withdrawal credentials</div><div class="h num">active validators</div><div class="h num">stake (GNO)</div><div class="h">average · withdrawal addresses</div>
+            <div><code>0x00</code>&nbsp;BLS key</div><div class="num">727</div><div class="num">648</div><div class="dim">0.89 GNO per validator · no withdrawal address set</div>
+            <div><code>0x01</code>&nbsp;execution address</div><div class="num">26,591</div><div class="num">26,060</div><div class="dim">0.98 GNO per validator · 728 withdrawal addresses</div>
+            <div><code>0x02</code>&nbsp;compounding</div><div class="num">4,959</div><div class="num">270,686</div><div class="dim">54.6 GNO per validator · 105 withdrawal addresses</div>
+            <div><b>All active validators</b></div><div class="num">32,277</div><div class="num">297,394</div><div class="dim">no other credential type is present</div>
         </div>
-        <ul class="bullet-list tight reveal" style="--i:4">
-            <li><span><b>527,019</b> validators have exited, but only <b class="a">140,249</b> of them (26.6%) were consolidated into a compounding validator</span></li>
-            <li><span>The rest left through an ordinary exit: 161,955 before Electra made consolidation possible, 224,815 after it</span></li>
-        </ul>
-        <p class="note reveal" style="--i:5">Beacon state at slot 31,422,423 (1 Dec 2026): 559,302 validators, 6 of them pending; 32 balance units are 1 GNO. Consolidations are counted from the request log of the EIP-7251 contract, matched to exits and spot-checked against historical balances.</p>
+        <p class="note reveal" style="--i:4">Beacon state at slot 31,422,423 (1 Dec 2026), active validators only. Stake is the effective balance, at 32 balance units per GNO.</p>
     </div>
     <div class="stamp">04 · Validators</div>
 </section>
