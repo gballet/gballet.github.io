@@ -1,5 +1,5 @@
 ---
-title: "Who reads the beacon chain? — PREVRANDAO, blobs and beacon roots on Gnosis"
+title: "Beacon chain usage on Gnosis Chain"
 layout: null
 ---
 <!DOCTYPE html>
@@ -7,7 +7,7 @@ layout: null
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Who reads the beacon chain? — Gnosis Chain survey</title>
+    <title>Beacon chain usage on Gnosis Chain</title>
 
     <!-- Fonts: Bricolage Grotesque for display, IBM Plex Sans for body, IBM Plex Mono for figures -->
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -680,7 +680,7 @@ layout: null
 <section class="slide">
     <div class="slide-content">
         <div class="kicker reveal" style="--i:0">Gnosis Chain · <b>the merge → 27 Nov 2026</b></div>
-        <h1 class="reveal" style="--i:1">Who actually reads the <em>beacon chain</em>?</h1>
+        <h1 class="reveal" style="--i:1">Beacon chain usage on <em>Gnosis Chain</em></h1>
         <hr class="rule reveal-rule" style="--i:2">
         <p class="lede reveal" style="--i:3">Every post-merge transaction replayed, to find the contracts that execute PREVRANDAO, read blobs, or query beacon roots.</p>
         <div class="tags reveal" style="--i:4">
@@ -737,8 +737,7 @@ layout: null
         <h2 class="reveal" style="--i:1">The opcode is everywhere. <em>Executing it</em> is rare.</h2>
         <div class="funnel reveal" style="--i:2">
             <div class="step"><div class="n">435,470</div><div class="d">distinct bytecodes stored in the state <span>· 3,934,218 contract accounts</span></div></div>
-            <div class="step"><div class="n">413,591</div><div class="d">contain the byte <code>0x44</code> somewhere <span>· 95% — it is mostly push data</span></div></div>
-            <div class="step"><div class="n">15,342</div><div class="d">have it at an instruction position <span>· 3.5% of bytecodes, deployed at 81,876 addresses</span></div></div>
+            <div class="step"><div class="n">15,342</div><div class="d">have <code>0x44</code>, PREVRANDAO, at an instruction position <span>· 3.5% of bytecodes, deployed at 81,876 addresses</span></div></div>
             <div class="step last"><div class="n">873</div><div class="d">contracts have executed it in a transaction since the merge <span>· about 1 in 94 of those addresses</span></div></div>
         </div>
         <p class="note reveal" style="--i:3">Static figures from the flat state of a snap-synced node at block 49,475,004. A linear sweep skips PUSH data, but data embedded after the code (compiler metadata, constructor arguments) still reads as instructions — hence the replay.</p>
@@ -747,68 +746,7 @@ layout: null
 </section>
 
 <!-- =============================================================
-     PART 2 — METHOD
-     ============================================================= -->
-<section class="slide">
-    <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 2 · method</div>
-        <h2 class="reveal" style="--i:1">Replay the chain — <em>twice</em>, with two clients</h2>
-        <div class="cols reveal" style="--i:2">
-            <div class="col">
-                <h3>geth · full sync from genesis</h3>
-                <ul class="bullet-list tight">
-                    <li><span>Patched client, one new flag: <code>--vmfeaturescan</code></span></li>
-                    <li><span>Hooks sit in the opcode handlers, not in a tracer: free unless a watched instruction runs</span></li>
-                    <li><span>Records the <b>first block</b> in which each contract uses each feature</span></li>
-                    <li><span>Sees everything the node executes, system calls included</span></li>
-                </ul>
-            </div>
-            <div class="col teal">
-                <h3>reth · archive node over RPC</h3>
-                <ul class="bullet-list tight teal">
-                    <li><span><code>trace_blockOpcodeGas</code> counts every opcode of every transaction natively</span></li>
-                    <li><span>Only transactions that ran <code>0x44</code>, <code>0x49</code> or <code>0x4a</code> are re-traced, to find whose code ran it</span></li>
-                    <li><span>A calls-only tracer catches the precompile and the beacon roots contract</span></li>
-                    <li><span>Records <b>every occurrence</b>: 24.15M blocks in 29 hours</span></li>
-                </ul>
-            </div>
-        </div>
-        <p class="note reveal" style="--i:3">In both, the contract reported is the account whose <b>code was running</b>: the implementation behind a proxy or an EIP-7702 delegation, never the proxy. An instruction that ran out of gas, or is not valid in that fork, is not counted.</p>
-    </div>
-    <div class="stamp">02 · Method</div>
-</section>
-
-<section class="slide">
-    <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 2 · do they agree</div>
-        <h2 class="reveal" style="--i:1">Two implementations, <em>one answer</em></h2>
-        <div class="hero-stat reveal" style="--i:2">
-            <span class="num">850/850</span>
-            <span class="unit">(feature, contract) pairs found by both,<br>each with the <b>same first block</b></span>
-        </div>
-        <div class="stats three reveal" style="--i:3">
-            <div class="stat">
-                <div class="label">Overlap compared</div>
-                <div class="value">18,594,562</div>
-                <div class="delta">blocks, from the merge to block 43,944,098 (1 Jan 2026) — as far as the geth sync had reached</div>
-            </div>
-            <div class="stat">
-                <div class="label">Only in one of them</div>
-                <div class="value">0</div>
-                <div class="delta">nothing extra from geth's system calls, nothing missed by the RPC route</div>
-            </div>
-            <div class="stat">
-                <div class="label">Fast path vs full trace</div>
-                <div class="value">identical</div>
-                <div class="delta">byte-for-byte output on 44,916 blocks traced instruction by instruction</div>
-            </div>
-        </div>
-    </div>
-    <div class="stamp">02 · Method</div>
-</section>
-
-<!-- =============================================================
-     PART 3 — RESULTS
+     PART 2 — RESULTS
      ============================================================= -->
 <section class="slide">
     <div class="slide-content">
@@ -844,14 +782,14 @@ layout: null
                 <div class="delta">never executed</div>
             </div>
         </div>
-        <p class="note reveal" style="--i:3"><b>1,159,265</b> transactions touch at least one of them, in <b>1,001,358</b> blocks — 4.1% of all post-merge blocks. The 891 addresses share 185 distinct bytecodes; 60 are verified on Sourcify.</p>
+        <p class="note reveal" style="--i:3"><b>1,159,265</b> transactions touch at least one of them, in <b>1,001,358</b> blocks — 4.1% of all post-merge blocks. 891 distinct addresses: 873 + 16 + 8 + 1, minus 7 that both read blobs and call the precompile. They share 185 bytecodes; 60 are verified on Sourcify.</p>
     </div>
-    <div class="stamp">03 · Results</div>
+    <div class="stamp">02 · Results</div>
 </section>
 
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 3 · over time</div>
+        <div class="kicker reveal" style="--i:0">part 2 · over time</div>
         <h2 class="reveal" style="--i:1">Usage comes in <em>eras</em>, one protocol at a time</h2>
         <figure class="figure reveal" style="--i:2">
             <svg class="chart" viewBox="0 0 1000 372" role="img" aria-label="Stacked bar chart of transactions per 500,000 blocks from the merge in December 2022 to November 2026, by project. Swarm is a constant floor of about 3,300. PowerPool dominates from late 2023 to April 2025 with 9,000 to 29,000. OriginTrail starts in June 2025 with 15,000 to 27,000, joined by the DDEX sequencer's blob transactions at 8,000 to 17,000. The last full bar reaches 231,690 because of one bot.">
@@ -1042,12 +980,12 @@ layout: null
             <figcaption>Transactions per 500,000 blocks (about one month), by the project whose code ran the instruction. PowerPool stops in April 2025, OriginTrail starts in June 2025; Swarm is a constant floor. The last full bar is clipped: one bot accounts for 199,341 of its transactions.</figcaption>
         </figure>
     </div>
-    <div class="stamp">03 · Results</div>
+    <div class="stamp">02 · Results</div>
 </section>
 
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 3 · prevrandao</div>
+        <div class="kicker reveal" style="--i:0">part 2 · prevrandao</div>
         <h2 class="reveal" style="--i:1">Four users make <em>96.8%</em> of all PREVRANDAO executions</h2>
         <div class="bars reveal" style="--i:2">
             <div class="bar-row"><div class="who">OriginTrail <small>RandomSampling</small></div><div class="track"><div class="fill" style="--w:100%;--i:0"></div></div><div class="val">309,074</div></div>
@@ -1062,12 +1000,12 @@ layout: null
         </div>
         <p class="note reveal" style="--i:3">Executions counted per transaction and contract. The ten busiest contracts alone account for 83%; <b>718 of the 873</b> contracts ran the instruction in exactly one transaction.</p>
     </div>
-    <div class="stamp">03 · Results</div>
+    <div class="stamp">02 · Results</div>
 </section>
 
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 3 · the protocols</div>
+        <div class="kicker reveal" style="--i:0">part 2 · the protocols</div>
         <h2 class="reveal" style="--i:1">Where it is real randomness, it is <em>infrastructure</em></h2>
         <div class="stats four reveal" style="--i:2">
             <div class="stat amber">
@@ -1093,12 +1031,12 @@ layout: null
         </div>
         <p class="note reveal" style="--i:3">Together: <b class="a">739,417</b> executions, 76.5% of the total, from 26 contracts. All four mix the value into a seed or use it directly to pick someone.</p>
     </div>
-    <div class="stamp">03 · Results</div>
+    <div class="stamp">02 · Results</div>
 </section>
 
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 3 · the surprise</div>
+        <div class="kicker reveal" style="--i:0">part 2 · the surprise</div>
         <h2 class="reveal" style="--i:1">The busiest contract today does not want <i>randomness</i></h2>
         <div class="code reveal" style="--i:2">
 <pre><span class="c">// 0x42691f1d…1299 · unverified, reconstructed from bytecode and traces</span>
@@ -1116,12 +1054,12 @@ t = interestReceiver.lastClaimTimestamp()
         </ul>
         <p class="note reveal" style="--i:4">Purpose inferred from the contracts it is wired to. In 61 sampled transactions, 35 passed the first check, went on to read the timestamp, and stopped; none changed any state.</p>
     </div>
-    <div class="stamp">03 · Results</div>
+    <div class="stamp">02 · Results</div>
 </section>
 
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 3 · what it is used for</div>
+        <div class="kicker reveal" style="--i:0">part 2 · what it is used for</div>
         <h2 class="reveal" style="--i:1">By purpose: <em>seeds</em>, then <i>block binding</i>, then noise</h2>
         <div class="split reveal" style="--i:2" role="img" aria-label="Share of PREVRANDAO executions by purpose: protocol randomness 76.5 percent, block binding by bots 20.7 percent, everything else 2.8 percent.">
             <span style="width:76.5%;background:var(--amber)">76.5% protocol randomness</span>
@@ -1139,15 +1077,15 @@ t = interestReceiver.lastClaimTimestamp()
         </div>
         <p class="note reveal" style="--i:4">Nearly three quarters of all addresses — 654 <b>MasterContract / MemberContract</b> instances of one unidentified project — execute the instruction exactly once in their life.</p>
     </div>
-    <div class="stamp">03 · Results</div>
+    <div class="stamp">02 · Results</div>
 </section>
 
 <!-- =============================================================
-     PART 4 — BLOBS, KZG, BEACON ROOTS
+     PART 3 — BLOBS, KZG, BEACON ROOTS
      ============================================================= -->
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 4 · blobs</div>
+        <div class="kicker reveal" style="--i:0">part 3 · blobs</div>
         <h2 class="reveal" style="--i:1">BLOBHASH: <s>one application</s>, and its tests</h2>
         <div class="bars reveal" style="--i:2">
             <div class="bar-row"><div class="who">DDEX sequencer <small>3 versions, verified</small></div><div class="track"><div class="fill" style="--w:100%;--i:0;--c:var(--teal)"></div></div><div class="val">191,373</div></div>
@@ -1161,12 +1099,12 @@ t = interestReceiver.lastClaimTimestamp()
             <li><span>Sixteen contracts in total since Dencun (March 2024). <b>BLOBBASEFEE</b> has never been executed</span></li>
         </ul>
     </div>
-    <div class="stamp">04 · Blobs</div>
+    <div class="stamp">03 · Blobs</div>
 </section>
 
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 4 · the precompile and the beacon roots</div>
+        <div class="kicker reveal" style="--i:0">part 3 · the precompile and the beacon roots</div>
         <h2 class="reveal" style="--i:1">The newest windows are <i>almost unused</i></h2>
         <div class="cols reveal" style="--i:2">
             <div class="col teal">
@@ -1186,31 +1124,31 @@ t = interestReceiver.lastClaimTimestamp()
         </div>
         <p class="note reveal" style="--i:3">So on this chain, in four years: one real consumer of KZG verification inside the EVM, and no production consumer of EIP-4788 from a contract.</p>
     </div>
-    <div class="stamp">04 · Blobs</div>
+    <div class="stamp">03 · Blobs</div>
 </section>
 
 <!-- =============================================================
-     PART 5 — LIMITS AND TAKEAWAYS
+     PART 4 — LIMITS AND TAKEAWAYS
      ============================================================= -->
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 5 · read with care</div>
+        <div class="kicker reveal" style="--i:0">part 4 · read with care</div>
         <h2 class="reveal" style="--i:1">What this survey does <i>not</i> say</h2>
         <hr class="rule reveal-rule" style="--i:2">
         <ul class="bullet-list warn reveal" style="--i:3">
             <li><span><b>Labels are partly inferred.</b> 60 of 891 addresses have verified source; the rest are named from function selectors, embedded strings and example traces</span></li>
-            <li><span><b>The cross-check stops at block 43.94M.</b> Beyond it, the 5.56M most recent blocks rest on the reth trace alone, for now</span></li>
+            <li><span><b>A second client confirms only up to block 43.94M.</b> A geth replay found the same contracts that far; the 5.56M most recent blocks rest on the reth trace alone, for now</span></li>
             <li><span><b>Pre-merge is excluded.</b> There, <code>0x44</code> is DIFFICULTY: same byte, different meaning</span></li>
             <li><span><b>Executed is not the same as relied upon.</b> A value hashed into a salt and a value that picks a lottery winner count the same</span></li>
             <li><span><b>Direct calls from an account</b> to the precompile or the beacon roots contract involve no contract; none were found</span></li>
         </ul>
     </div>
-    <div class="stamp">05 · Limits</div>
+    <div class="stamp">04 · Limits</div>
 </section>
 
 <section class="slide">
     <div class="slide-content">
-        <div class="kicker reveal" style="--i:0">part 5 · takeaways</div>
+        <div class="kicker reveal" style="--i:0">part 4 · takeaways</div>
         <h2 class="reveal" style="--i:1">A <em>handful</em> of contracts to watch</h2>
         <ul class="bullet-list reveal" style="--i:2">
             <li><span>PREVRANDAO runs in <b class="a">3.4%</b> of blocks, but four users make 96.8% of it — and they change over time</span></li>
